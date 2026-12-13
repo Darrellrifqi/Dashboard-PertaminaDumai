@@ -179,15 +179,8 @@ class KpiCalculatorService
         // MTBF = Waktu operasional / Jumlah kerusakan
         $mtbf = $damageCount > 0 ? round($operationalHours / $damageCount, 2) : $operationalHours;
 
-        // MTTR = Waktu perbaikan (Maintenance / Damage) / Jumlah kerusakan
-        $repairMinutes = $maint->sum(function (LogData $log) {
-            if ($log->actual_start_at && $log->maintenance_end_at) {
-                return max(0, $log->actual_start_at->diffInMinutes($log->maintenance_end_at));
-            }
-            return 0;
-        });
-        $repairHours = $repairMinutes > 0 ? round($repairMinutes / 60, 2) : $downtimeHours;
-        $mttr = $damageCount > 0 ? round($repairHours / $damageCount, 2) : 0.0;
+        // MTTR = Total waktu perbaikan damage / Jumlah kerusakan
+        $mttr = $damageCount > 0 ? round($downtimeHours / $damageCount, 2) : 0.0;
 
         // Availability = MTBF / (MTBF + MTTR) * 100%
         $availability = ($mtbf + $mttr) > 0

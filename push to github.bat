@@ -21,7 +21,7 @@ if not exist ".git" (
     echo [1/4] Inisialisasi repository Git...
     git init
 ) else (
-    echo [1/4] Repository Git sudah ada.
+    echo [1/4] Repository Git siap.
 )
 
 git branch -M %BRANCH%
@@ -31,20 +31,19 @@ if errorlevel 1 (
     echo [2/4] Menambahkan remote origin...
     git remote add origin %REPO_URL%
 ) else (
-    echo [2/4] Memperbarui remote origin...
+    echo [2/4] Memastikan remote origin sesuai...
     git remote set-url origin %REPO_URL%
 )
 
-echo [3/4] Menyiapkan perubahan file...
+echo [3/4] Menyiapkan dan menyimpan perubahan...
 git add -A
 git diff --cached --quiet
 if %errorlevel%==0 (
     echo Tidak ada perubahan baru untuk di-commit.
 ) else (
-    for /f "tokens=1-3 delims=/ " %%a in ("%date%") do set "D=%%c-%%a-%%b"
     git commit -m "Update Dashboard Pertamina Dumai (%date% %time%)"
     if errorlevel 1 (
-        echo [ERROR] Gagal melakukan commit. Pastikan git user.name dan user.email sudah diset.
+        echo [ERROR] Gagal melakukan commit.
         pause
         exit /b 1
     )
@@ -54,16 +53,23 @@ echo [4/4] Mengupload ke GitHub (%BRANCH%)...
 git push -u origin %BRANCH%
 if errorlevel 1 (
     echo.
-    echo [PERHATIAN] Push gagal.
-    echo Jika repo GitHub sudah berisi file awal ^(README/LICENSE^), jalankan:
-    echo   git pull --rebase origin %BRANCH%
-    echo lalu klik ulang file bat ini.
-    pause
-    exit /b 1
+    echo [INFO] Mencoba sinkronisasi dengan remote ^(git pull --rebase^)...
+    git pull --rebase origin %BRANCH%
+    if errorlevel 1 (
+        echo [ERROR] Sinkronisasi gagal. Silakan cek konflik atau koneksi internet.
+        pause
+        exit /b 1
+    )
+    git push -u origin %BRANCH%
+    if errorlevel 1 (
+        echo [ERROR] Push ke GitHub tetap gagal.
+        pause
+        exit /b 1
+    )
 )
 
 echo.
-echo [SUKSES] Proyek berhasil di-push ke:
+echo [SUKSES] Semua perubahan terbaru berhasil di-push ke:
 echo %REPO_URL%
 echo.
 pause
